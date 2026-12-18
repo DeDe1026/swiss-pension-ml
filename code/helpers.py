@@ -1,8 +1,11 @@
 """Shared helper functions for the Swiss pension-fund ML project.
 
-Every function used by more than one notebook lives here (Requirement 4.9)."""
+Every function used by more than one notebook lives here (Requirement 4.9).
 
-
+Origin (Requirements 5.2 and 6.6): this module was written by Claude
+(Anthropic, model Claude Opus 5.5), asked to produce data-download, caching,
+parsing and coverage-check functions for the data-acquisition notebook.
+"""
 
 from __future__ import annotations
 
@@ -228,3 +231,78 @@ def set_seed(seed: int = 42) -> np.random.Generator:
     random.seed(seed)
     np.random.seed(seed)
     return np.random.default_rng(seed)
+
+
+# ---------------------------------------------------------------------------
+# Monthly returns and performance statistics (notebook 02 onwards)
+# ---------------------------------------------------------------------------
+
+
+def load_yahoo_close(ticker: str) -> pd.Series:
+    """Read the saved daily adjusted close of one ticker (run notebook 01 first)."""
+    path = DATA_RAW / "yahoo" / f"{safe_filename(ticker)}.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"{path} is missing: run 01_get_data.ipynb first.")
+    s = pd.read_csv(path, index_col="date", parse_dates=["date"])["Close"]
+    s.name = ticker
+    return s.dropna()
+
+
+def month_end(series: pd.Series) -> pd.Series:
+    """Last available observation of each calendar month, indexed at the month end.
+
+    Months without any observation stay missing rather than being filled.
+    """
+    out = series.dropna().resample("ME").last()
+    out.name = series.name
+    return out
+
+
+def to_returns(prices: pd.Series) -> pd.Series:
+    """Simple period returns from a price series (first value is dropped)."""
+    return prices.pct_change(fill_method=None).dropna()
+
+
+def splice(primary: pd.Series, backfill: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """Use primary wherever it exists and backfill only for earlier months.
+
+    Returns the spliced return series and a same-index Series of source labels.
+    """
+    first = primary.dropna().index.min()
+    early = backfill.loc[backfill.index < first].dropna()
+    out = pd.concat([early, primary.dropna()]).sort_index()
+    source = pd.Series(
+        np.where(out.index < first, str(backfill.name), str(primary.name)), index=out.index
+    )
+    out.name = primary.name
+    return out, source
+
+
+def max_drawdown(returns: pd.Series) -> float:
+    """Largest peak-to-trough fall of the cumulative wealth path (a negative number)."""
+    wealth = (1 + returns).cumprod()
+    return float((wealth / wealth.cummax() - 1).min())
+
+
+def annual_stats(returns: pd.DataFrame, rf: pd.Series | None = None, periods: int = 12) -> pd.DataFrame:
+    """Annualised performance table for monthly returns, one row per column.
+
+    Sharpe ratio uses the excess return over rf (the cash return) when given.
+    """
+    rows = {}
+    for name, r in returns.items():
+        r = r.dropna()
+        ann_ret = (1 + r).prod() ** (periods / len(r)) - 1
+        ann_vol = r.std() * np.sqrt(periods)
+        excess = r - rf.reindex(r.index).fillna(0) if rf is not None else r
+        sharpe = excess.mean() / r.std() * np.sqrt(periods) if r.std() > 0 else np.nan
+        rows[name] = {
+            "ann_return": ann_ret,
+            "ann_volatility": ann_vol,
+            "sharpe": sharpe,
+            "max_drawdown": max_drawdown(r),
+            "worst_month": r.min(),
+            "skewness": r.skew(),
+            "months": len(r),
+        }
+    return pd.DataFrame(rows).T
