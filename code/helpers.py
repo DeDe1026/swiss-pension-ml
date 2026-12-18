@@ -1,0 +1,230 @@
+"""Shared helper functions for the Swiss pension-fund ML project.
+
+Every function used by more than one notebook lives here (Requirement 4.9)."""
+
+
+
+from __future__ import annotations
+
+import io
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+
+
+def project_root(start: Path | None = None) -> Path:
+    """Return the repository root: the first parent folder containing requirements.txt.
+
+    This avoids absolute paths, so the code runs on any machine (shipping guidelines).
+    """
+    here = (start or Path.cwd()).resolve()
+    for folder in [here, *here.parents]:
+        if (folder / "requirements.txt").exists():
+            return folder
+    raise FileNotFoundError(
+        "Could not find the project root (no requirements.txt above "
+        f"{here}). Start Jupyter from inside the repository."
+    )
+
+
+ROOT = project_root()
+DATA_RAW = ROOT / "data" / "raw"
+DATA_PROCESSED = ROOT / "data" / "processed"
+FIGURES = ROOT / "figures"
+
+
+def ensure_dir(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+# ---------------------------------------------------------------------------
+# Yahoo Finance
+# ---------------------------------------------------------------------------
+
+
+def safe_filename(ticker: str) -> str:
+    """Turn a ticker such as '^SSMI' or 'CHF=X' into a file-system-safe name."""
+    return (
+        ticker.replace("^", "IDX_")
+        .replace("=", "_")
+        .replace("/", "_")
+        .replace(".", "_")
+    )
+
+
+def fetch_yahoo(ticker: str, refresh: bool = False, pause: float = 0.5) -> pd.DataFrame | None:
+    """Download the full daily history of one ticker from Yahoo Finance, with a local cache.
+
+    Prices are dividend- and split-adjusted (auto_adjust=True), so for a
+    distributing ETF the 'Close' column approximates a total-return series
+    (net of the fund's fees).
+
+    The raw file is saved to data/raw/yahoo/<ticker>.csv. If that file already
+    exists and refresh is False, it is read back instead of downloading again,
+    so re-running the notebook gives identical numbers.
+
+    Returns None if Yahoo has no data for the ticker.
+    """
+    out_dir = ensure_dir(DATA_RAW / "yahoo")
+    path = out_dir / f"{safe_filename(ticker)}.csv"
+
+    if path.exists() and not refresh:
+        return pd.read_csv(path, index_col="date", parse_dates=["date"])
+
+    import yfinance as yf  # imported here so the module loads even without yfinance
+
+    try:
+        df = yf.Ticker(ticker).history(period="max", auto_adjust=True, actions=True)
+    except Exception as exc:  # network errors, unknown tickers, Yahoo changes
+        print(f"  {ticker}: download failed ({type(exc).__name__}: {exc})")
+        return None
+    finally:
+        time.sleep(pause)  # be polite to Yahoo's servers
+
+    if df is None or df.empty or "Close" not in df.columns:
+        print(f"  {ticker}: no data returned")
+        return None
+
+    idx = pd.to_datetime(df.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)  # keep the exchange's local calendar date
+    df.index = idx.normalize()
+    df.index.name = "date"
+
+    keep = [c for c in ["Close", "Volume", "Dividends"] if c in df.columns]
+    df = df[keep].sort_index()
+    df = df[~df.index.duplicated(keep="last")]
+    df.to_csv(path)
+    return df
+
+
+# ---------------------------------------------------------------------------
+# Swiss National Bank data portal
+# ---------------------------------------------------------------------------
+
+SNB_URL = "https://data.snb.ch/api/cube/{cube}/data/csv/en"
+
+
+def fetch_snb_cube(cube: str, refresh: bool = False, timeout: int = 60) -> Path:
+    """Download one SNB data-portal cube as CSV and save the raw text to data/raw/snb/.
+
+    The raw file is kept unchanged so that the cleaning steps are visible in code.
+    """
+    out_dir = ensure_dir(DATA_RAW / "snb")
+    path = out_dir / f"{cube}.csv"
+    if path.exists() and not refresh:
+        return path
+
+    import requests
+
+    response = requests.get(SNB_URL.format(cube=cube), timeout=timeout)
+    response.raise_for_status()
+    path.write_bytes(response.content)
+    return path
+
+
+def read_snb_cube(path: Path) -> pd.DataFrame:
+    """Parse a raw SNB cube CSV into a tidy long table.
+
+    The file starts with a few metadata lines (CubeId, PublishingDate), then a
+    blank line, then a semicolon-separated table whose header begins with
+    "Date". Dimension columns are named D0, D1, ...; the last column is Value.
+    Monthly dates 'YYYY-MM' are converted to month-end timestamps.
+    """
+    text = Path(path).read_text(encoding="utf-8-sig")
+    lines = text.splitlines()
+    try:
+        start = next(i for i, line in enumerate(lines) if line.strip('"').startswith("Date"))
+    except StopIteration as exc:
+        raise ValueError(f"{path}: no 'Date' header found; is this an SNB cube CSV?") from exc
+
+    df = pd.read_csv(io.StringIO("\n".join(lines[start:])), sep=";", dtype=str)
+    df["Value"] = pd.to_numeric(df["Value"], errors="coerce")
+
+    raw_dates = df["Date"].astype(str)
+    if raw_dates.str.fullmatch(r"\d{4}-\d{2}").all():
+        df["Date"] = pd.to_datetime(raw_dates, format="%Y-%m") + pd.offsets.MonthEnd(0)
+    else:
+        df["Date"] = pd.to_datetime(raw_dates)
+    return df
+
+
+def snb_series(df: pd.DataFrame, **dims: str) -> pd.Series:
+    """Select one series from a tidy SNB cube, e.g. snb_series(df, D0='10J').
+
+    Returns a date-indexed Series without missing values.
+    """
+    mask = pd.Series(True, index=df.index)
+    for column, value in dims.items():
+        mask &= df[column] == value
+    name = "_".join(dims.values())
+    out = df.loc[mask].set_index("Date")["Value"].dropna().sort_index()
+    out.name = name
+    return out
+
+
+def snb_publishing_date(path: Path) -> str:
+    """Return the 'PublishingDate' stamp in the header of a raw SNB file (for the paper)."""
+    for line in Path(path).read_text(encoding="utf-8-sig").splitlines()[:5]:
+        if line.startswith('"PublishingDate"'):
+            return line.split(";")[1].strip('"')
+    return "unknown"
+
+
+# ---------------------------------------------------------------------------
+# Data-quality checks
+# ---------------------------------------------------------------------------
+
+
+def coverage(series: pd.Series, name: str | None = None) -> dict:
+    """Summarise how much usable history one price or rate series has.
+
+    - first / last date and length in years
+    - number of observations
+    - largest gap between two consecutive observations (calendar days)
+    - share of observations identical to the previous one (stale prices),
+      which flags illiquid or forward-filled series
+    """
+    s = series.dropna().sort_index()
+    if s.empty:
+        return {"series": name or series.name, "first": None, "last": None, "years": 0.0,
+                "n_obs": 0, "max_gap_days": None, "stale_share": None}
+    gaps = s.index.to_series().diff().dt.days
+    return {
+        "series": name or series.name,
+        "first": s.index[0].date(),
+        "last": s.index[-1].date(),
+        "years": round((s.index[-1] - s.index[0]).days / 365.25, 1),
+        "n_obs": int(s.size),
+        "max_gap_days": int(gaps.max()) if s.size > 1 else 0,
+        "stale_share": round(float((s.diff() == 0).mean()), 3),
+    }
+
+
+def check_manual_files(spec: list[dict]) -> pd.DataFrame:
+    """Check which manually downloaded files are present in data/raw/manual/.
+
+    Each entry of spec needs 'file', 'source' and 'url'.
+    """
+    manual_dir = ensure_dir(DATA_RAW / "manual")
+    rows = []
+    for item in spec:
+        present = (manual_dir / item["file"]).exists()
+        rows.append({**item, "present": present})
+    return pd.DataFrame(rows)
+
+
+def set_seed(seed: int = 42) -> np.random.Generator:
+    """Fix the random seed for reproducible results and return a NumPy generator."""
+    import random
+
+    random.seed(seed)
+    np.random.seed(seed)
+    return np.random.default_rng(seed)
