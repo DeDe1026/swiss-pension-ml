@@ -1,0 +1,18 @@
+# Python / Jupyter noise (Requirement 4.12)
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Yahoo Finance raw downloads: Yahoo's terms do not clearly allow redistribution,
+# so by default we commit the download script, not the files (Requirement 4.15).
+# Delete this line if the teaching assistant confirms the files may be committed.
+data/raw/yahoo/
