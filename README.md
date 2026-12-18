@@ -95,9 +95,9 @@ figures/                every figure in the paper, produced by the notebooks
 Save these into `data/raw/manual/` under exactly these names:
 
 - `oak_datenauswertung_2025.xlsx`: from https://www.oak-bv.admin.ch/en/topics/annual-financial-surveys, the data analysis of the latest report (*Datenauswertung zum Bericht*).
-- `fso_pension_fund_statistics.xlsx`: from https://www.bfs.admin.ch/bfs/en/home/statistics/social-security/occupational-pension-provision.html, the pension fund statistics tables.
+- `fso_pension_fund_statistics.xlsx`: from https://opendata.swiss/en/dataset/kennzahlen-der-pensionskassenstatistik, the key figures of the pension fund statistics (*Kennzahlen der Pensionskassenstatistik*).
 - `pictet_lpp_indices.xlsx` (optional): from https://am.pictet.com/ch/en/lpp-indices.
 
 ## Declaration of tools
 
-See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging. 
+See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/`, and helped with debugging. 
