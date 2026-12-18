@@ -100,4 +100,4 @@ Save these into `data/raw/manual/` under exactly these names:
 
 ## Declaration of tools
 
-See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the code in `code/`, as stated at the top of each file. (to do: complete before submission)
+See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging. 
