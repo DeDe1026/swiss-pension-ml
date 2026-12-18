@@ -1,0 +1,8 @@
+asset,parameter,value,r2,months
+foreign_equity,US weight w,0.6366614642127935,0.9127244941449382,275
+foreign_equity,intercept a (per year),-0.020924478946705117,0.9127244941449382,275
+foreign_equity,tracking error vs IWDA (per year),0.05971667947600546,,206
+swiss_equity,dividend return d (per year),0.027084286967860385,0.9749159095217231,226
+chf_bonds,effective duration D,5.134361487980367,0.6185446759845841,176
+chf_bonds,extra carry a (per year),-0.006931612673282723,0.6185446759845841,176
+real_estate,basket / ETF volatility ratio,0.5051340579173976,0.017690816040692725,204
