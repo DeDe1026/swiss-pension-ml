@@ -1,11 +1,6 @@
 """Shared helper functions for the Swiss pension-fund ML project.
 
-Every function used by more than one notebook lives here (Requirement 4.9).
-
-Origin (Requirements 5.2 and 6.6): this module was written by Claude
-(Anthropic, model Claude Opus 5.5), asked to produce data-download, caching,
-parsing and coverage-check functions for the data-acquisition notebook.
-"""
+Every function used by more than one notebook lives here (Requirement 4.9)."""
 
 from __future__ import annotations
 
@@ -326,3 +321,61 @@ def fix_price_jumps(prices: pd.Series, max_move: float = 0.4) -> tuple[pd.Series
         p.loc[p.index < date] *= r
         fixes.append({"series": prices.name, "date": date.date(), "jump": r - 1})
     return p, pd.DataFrame(fixes, columns=["series", "date", "jump"])
+
+
+# ---------------------------------------------------------------------------
+# OAK BV and FSO pension statistics (notebook 03)
+# ---------------------------------------------------------------------------
+
+OAK_FILE = "oak_datenauswertung_2025.xlsx"
+FSO_FILE = "fso_pension_fund_statistics.csv"
+_OAK_FIRST_BLOCK = ("alle Vorsorgeeinrichtungen", "toutes les institutions de prévoyance")
+
+
+def read_oak_block(sheet: str, path: Path | None = None) -> pd.DataFrame:
+    """Read the 'all pension institutions' block of one sheet of the OAK BV data file.
+
+    Every sheet has the survey years in row 3 and one line per item below the
+    block title. Depending on the sheet, the value sits in the year's column or
+    up to four columns to its right (the columns in between hold counts), so the
+    first number found in that window is taken.
+
+    Returns a table with one row per item and one column per year (sorted).
+    """
+    import openpyxl
+
+    path = path or DATA_RAW / "manual" / OAK_FILE
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    rows = list(wb[sheet].iter_rows(values_only=True))
+    wb.close()
+
+    year_cols = {j: int(v) for j, v in enumerate(rows[2]) if isinstance(v, (int, float))}
+    start = next(i for i, r in enumerate(rows) if r and r[0] in _OAK_FIRST_BLOCK)
+
+    data = {}
+    for r in rows[start + 1:]:
+        label = r[0] if r else None
+        if not isinstance(label, str):
+            continue
+        has_numbers = any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in r[1:])
+        # The block ends at its Total line, at the next block title (a label without
+        # numbers) or when an item repeats (start of the next group of institutions)
+        if label.startswith("Total") or label in data or (data and not has_numbers):
+            break
+        if not has_numbers:
+            continue
+        values = {}
+        for j, year in year_cols.items():
+            window = [v for v in r[j:j + 5] if isinstance(v, (int, float))]
+            values[year] = float(window[0]) if window else np.nan
+        data[label] = values
+        if len(data) > 40:
+            break
+    return pd.DataFrame(data).T.sort_index(axis=1)
+
+
+def read_fso_key_figures(path: Path | None = None) -> pd.DataFrame:
+    """Read the FSO key figures CSV (YEAR;UNIT;LABEL_DE;...;VALUE) into a year x item table."""
+    path = path or DATA_RAW / "manual" / FSO_FILE
+    df = pd.read_csv(path, sep=";", encoding="utf-8-sig")
+    return df.pivot_table(index="YEAR", columns="LABEL_DE", values="VALUE", aggfunc="first")
