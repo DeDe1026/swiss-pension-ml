@@ -46,8 +46,8 @@ Start JupyterLab from the repository folder. Then open each notebook in `code/` 
 | Step | Notebook | What it does | Running time |
 |---|---|---|---|
 | 1 | `code/01_get_data.ipynb` | Downloads market data (Yahoo Finance) and SNB rates; checks the manually downloaded files | ~2 min first run, seconds afterwards |
-| 2 | `code/02_clean.ipynb` | (to do) Monthly CHF total returns, asset mapping, features | |
-| 3 | `code/03_pension_fund.ipynb` | (to do) Demographics, contributions, benefits, liabilities | |
+| 2 | `code/02_clean.ipynb` | Monthly CHF total returns 2004–2026 with documented back-fills and price-error corrections | seconds |
+| 3 | `code/03_pension_fund.ipynb` | Sector benchmark allocation (OAK BV) and its validation; pension fund calibrated on OAK BV and FSO data, base and mature scenarios | seconds |
 | 4 | `code/04_machine_learning.ipynb` | (to do) Logistic regression and decision tree | |
 | 5 | `code/05_allocation_engine.ipynb` | (to do) Risk regimes and constrained optimisation | |
 | 6 | `code/06_backtesting.ipynb` | (to do) Historical walk-forward backtest, with Bayesian optimisation of the volatility multipliers | |
@@ -95,9 +95,9 @@ figures/                every figure in the paper, produced by the notebooks
 Save these into `data/raw/manual/` under exactly these names:
 
 - `oak_datenauswertung_2025.xlsx`: from https://www.oak-bv.admin.ch/en/topics/annual-financial-surveys, the data analysis of the latest report (*Datenauswertung zum Bericht*).
-- `fso_pension_fund_statistics.xlsx`: from https://opendata.swiss/en/dataset/kennzahlen-der-pensionskassenstatistik, the key figures of the pension fund statistics (*Kennzahlen der Pensionskassenstatistik*).
+- `fso_pension_fund_statistics.csv`: the CSV resource of the opendata.swiss dataset *Kennzahlen der Pensionskassenstatistik* (https://opendata.swiss/en/dataset/kennzahlen-der-pensionskassenstatistik), direct link https://dam-api.bfs.admin.ch/hub/api/dam/assets/36340366/master.
 - `pictet_lpp_indices.xlsx` (optional): from https://am.pictet.com/ch/en/lpp-indices.
 
 ## Declaration of tools
 
-See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/`, and helped with debugging. 
+See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging.
