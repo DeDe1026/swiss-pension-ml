@@ -6,6 +6,9 @@ __pycache__/
 venv/
 .env
 
+# Office lock files created while a spreadsheet is open
+~$*
+
 # OS / editor files
 .DS_Store
 Thumbs.db
