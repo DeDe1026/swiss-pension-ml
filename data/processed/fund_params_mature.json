@@ -1,0 +1,19 @@
+{
+  "start_year": 2026,
+  "actives0": 10000,
+  "pensioners0": 6000.0,
+  "contrib_per_active0": 12220.497803139697,
+  "pension_per_pensioner0": 27558.342901692675,
+  "liab_per_active0": 146590.96194462673,
+  "liab_per_pensioner0": 374512.68579254474,
+  "tech_prov_ratio": 0.04453703032763818,
+  "lump_sum_per_retiree0": 204712.26166805052,
+  "funding_ratio0": 1.1311833067000001,
+  "growth_actives": -0.02,
+  "growth_contrib": 0.013356790829293308,
+  "growth_pension": -0.0016192202650666676,
+  "growth_liab_active": 0.022343788400461362,
+  "growth_liab_pensioner": 0.00545585802334303,
+  "retirement_rate": 0.01542402159057647,
+  "pensioner_exit_rate": 0.047619047619047616
+}
