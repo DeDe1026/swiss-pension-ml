@@ -306,3 +306,23 @@ def annual_stats(returns: pd.DataFrame, rf: pd.Series | None = None, periods: in
             "months": len(r),
         }
     return pd.DataFrame(rows).T
+
+
+def fix_price_jumps(prices: pd.Series, max_move: float = 0.4) -> tuple[pd.Series, pd.DataFrame]:
+    """Remove one-day price jumps that can only be data errors (unadjusted splits, scale changes).
+
+    A daily move below -max_move or above +max_move / (1 - max_move) (e.g. -40% / +67%) is
+    impossible for the diversified ETFs and large companies used here, so it is treated
+    as an error: all earlier prices are rescaled so that the jump becomes a 0% day.
+    The true return of that single day is lost, which is negligible at monthly frequency.
+
+    Returns the corrected prices and a table of the corrections made.
+    """
+    p = prices.dropna().astype(float).copy()
+    ratio = p / p.shift(1)
+    bad = ratio[(ratio < 1 - max_move) | (ratio > 1 / (1 - max_move))]
+    fixes = []
+    for date, r in bad.items():
+        p.loc[p.index < date] *= r
+        fixes.append({"series": prices.name, "date": date.date(), "jump": r - 1})
+    return p, pd.DataFrame(fixes, columns=["series", "date", "jump"])
