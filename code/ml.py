@@ -12,6 +12,19 @@ from sklearn.tree import DecisionTreeClassifier
 SEED = 42
 
 
+def _logistic(C: float) -> LogisticRegression:
+    """Logistic regression with regularisation strength 1/C.
+
+    scikit-learn 1.10 renamed the setting from C to alpha = 1/C (same model); older
+    versions only accept C. Using whichever the installed version supports keeps the
+    results identical and avoids a deprecation warning.
+    """
+    try:
+        return LogisticRegression(alpha=1 / C, max_iter=2000)
+    except TypeError:
+        return LogisticRegression(C=C, max_iter=2000)
+
+
 def make_models(tree_depth: int = 3, min_leaf: int = 8, C: float = 0.5) -> dict:
     """Fresh, unfitted models.
 
@@ -24,7 +37,7 @@ def make_models(tree_depth: int = 3, min_leaf: int = 8, C: float = 0.5) -> dict:
     which the risk thresholds rely on.
     """
     return {
-        "logit": make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=2000)),
+        "logit": make_pipeline(StandardScaler(), _logistic(C)),
         "tree": DecisionTreeClassifier(max_depth=tree_depth, min_samples_leaf=min_leaf, random_state=SEED),
     }
 
