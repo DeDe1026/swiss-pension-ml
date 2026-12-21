@@ -1,9 +1,4 @@
-"""The two downturn classifiers and their walk-forward (out-of-sample) evaluation.
-
-Origin (Requirements 5.2 and 6.6): written by Claude (Anthropic, Claude Opus 5.5),
-asked to produce the logistic-regression and decision-tree models with a purged,
-expanding-window walk-forward evaluation.
-"""
+"""The two downturn classifiers and their walk-forward (out-of-sample) evaluation."""
 
 from __future__ import annotations
 

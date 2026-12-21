@@ -3,11 +3,7 @@
 All features are computed from monthly returns only, so exactly the same code runs
 on the historical data (notebooks 04 and 06) and on thousands of simulated paths
 (notebook 07 and the dashboard). Every feature at month t uses returns up to and
-including month t, never later ones.
-
-Origin (Requirements 5.2 and 6.6): written by Claude (Anthropic, Claude Opus 5.5),
-asked to produce path-vectorised feature engineering for the downturn classifiers.
-"""
+including month t, never later ones."""
 
 from __future__ import annotations
 
