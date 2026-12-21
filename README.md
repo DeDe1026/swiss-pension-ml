@@ -49,7 +49,7 @@ Start JupyterLab from the repository folder. Then open each notebook in `code/` 
 |2|`code/02\_clean.ipynb`|Monthly CHF total returns 2004–2026 with documented back-fills and price-error corrections|seconds|
 |3|`code/03\_pension\_fund.ipynb`|Sector benchmark allocation (OAK BV) and its validation; pension fund calibrated on OAK BV and FSO data, base and mature scenarios|seconds|
 |4|`code/04\_machine\_learning.ipynb`|Logistic regression and decision tree: walk-forward out-of-sample evaluation, target sensitivity, final models|under 1 min|
-|5|`code/05\_allocation\_engine.ipynb`|(to do) Risk regimes and constrained optimisation||
+|5|`code/05\_allocation\_engine.ipynb`|Legal limits, one portfolio per risk level (volatility targets), equal risk contribution|seconds|
 |6|`code/06\_backtesting.ipynb`|(to do) Historical walk-forward backtest, with Bayesian optimisation of the volatility multipliers||
 |7|`code/07\_simulations.ipynb`|(to do) 40-year simulations: block bootstrap, with an i.i.d. bootstrap as comparison||
 |8|`code/08\_results.ipynb`|(to do) Figures and tables for the paper||
@@ -100,5 +100,5 @@ Save these into `data/raw/manual/` under exactly these names:
 
 ## Declaration of tools
 
-See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging. 
+See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging.
 
