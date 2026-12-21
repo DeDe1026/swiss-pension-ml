@@ -203,27 +203,45 @@ def monthly_flows(projection: pd.DataFrame, months: int | None = None) -> pd.Dat
     return out
 
 
-def simulate_assets(portfolio_returns: np.ndarray, flows: pd.DataFrame, assets0: float) -> dict:
+def simulate_assets(portfolio_returns: np.ndarray, flows: pd.DataFrame, assets0: float,
+                    surplus_cap: float | None = 1.20, distribute_share: float = 0.5) -> dict:
     """Roll the fund's assets forward month by month.
 
     portfolio_returns: (months,) for one path or (paths, months) for many.
     Each month: assets grow with the portfolio return, then the net cash flow is added.
     A fund whose assets fall to zero stays at zero (it can no longer pay benefits).
 
-    Returns assets and funding ratio, both (paths, months), and the month each
-    path ran out of money (or -1).
+    Surplus distribution: a Swiss fund that holds more than its target reserve passes
+    part of the excess on to members (higher interest on savings, higher pensions).
+    Once a year (December), if the funding ratio exceeds `surplus_cap`, a share
+    `distribute_share` of the excess is credited to members: liabilities rise, and
+    pensions and lump sums paid from then on rise in the same proportion. `member_uplift` measures the total increase (0.25 = members' claims
+    and benefits 25% higher than without distributions). None switches this off.
+
+    Returns assets, liabilities and funding ratio (paths, months), the month each path
+    ran out of money (or -1), and the final member uplift per path.
     """
     R = np.atleast_2d(np.asarray(portfolio_returns, dtype=float))
     n_paths, n_months = R.shape
-    cf = flows["net_cash_flow"].to_numpy()[:n_months]
+    contrib = flows["contributions"].to_numpy()[:n_months]
+    payouts = (flows["pensions"] + flows["lump_sums"]).to_numpy()[:n_months]
     liab = flows["liabilities"].to_numpy()[:n_months]
 
     assets = np.empty((n_paths, n_months))
+    liabilities = np.empty((n_paths, n_months))
     a = np.full(n_paths, float(assets0))
+    scale = np.ones(n_paths)            # cumulative distributions to members
     ruin = np.full(n_paths, -1)
     for k in range(n_months):
-        a = np.maximum(a * (1 + R[:, k]) + cf[k], 0.0)
+        a = np.maximum(a * (1 + R[:, k]) + contrib[k] - payouts[k] * scale, 0.0)
+        if surplus_cap is not None and (k + 1) % 12 == 0:
+            fr = a / (liab[k] * scale)
+            over = fr > surplus_cap
+            new_fr = fr[over] - distribute_share * (fr[over] - surplus_cap)
+            scale[over] *= fr[over] / new_fr
         newly_ruined = (a == 0) & (ruin < 0)
         ruin[newly_ruined] = k + 1
         assets[:, k] = a
-    return {"assets": assets, "funding_ratio": assets / liab, "ruin_month": ruin}
+        liabilities[:, k] = liab[k] * scale
+    return {"assets": assets, "liabilities": liabilities, "funding_ratio": assets / liabilities,
+            "ruin_month": ruin, "member_uplift": scale - 1}
