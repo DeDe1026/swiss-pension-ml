@@ -20,7 +20,7 @@ Four strategies are compared on identical market paths and pension cash flows:
 |Logistic regression|Steps 1–4 above, with the logistic-regression forecast|
 |Decision tree|Steps 1–4 above, with the decision-tree forecast|
 
-A control portfolio (always the calm level, no forecast) is also reported, to separate the effect of the forecasts from the effect of holding more risk on average.
+The pension fund passes half of any surplus above a 120% funding ratio on to its members once a year; *member uplift* measures how much richer members end up. A control portfolio (always the calm level, no forecast) is also reported, to separate the effect of the forecasts from the effect of holding more risk on average.
 
 *Work in progress: the sections marked (to do) are filled in as the stages are built.*
 
@@ -53,7 +53,7 @@ Start JupyterLab from the repository folder. Then open each notebook in `code/` 
 |4|`code/04\_machine\_learning.ipynb`|Logistic regression and decision tree: walk-forward out-of-sample evaluation, target sensitivity, final models|under 1 min|
 |5|`code/05\_allocation\_engine.ipynb`|Legal limits, one portfolio per risk level (volatility targets), equal risk contribution|seconds|
 |6|`code/06\_backtesting.ipynb`|Historical backtest 2010–2026 of all strategies, walk-forward Bayesian optimisation of the multipliers, pension-fund outcomes|3–5 min|
-|7|`code/07\_simulations.ipynb`|(to do) 40-year simulations: block bootstrap, with an i.i.d. bootstrap as comparison||
+|7|`code/07\_simulations.ipynb`|40-year simulations of all strategies on 2,000 shared paths: block bootstrap, i.i.d. comparison, block-length sensitivity|1–2 min|
 |8|`code/08\_results.ipynb`|(to do) Figures and tables for the paper||
 
 Optional: `streamlit run app/app.py` (to do) opens an interactive dashboard. It reuses the project's own functions and is not needed to reproduce the paper. Adjustable inputs:
