@@ -6,19 +6,19 @@ This project simulates a representative Swiss occupational pension fund, calibra
 
 Each month:
 
-1. **Forecast (the only machine-learning step).** A logistic regression or a decision tree estimates the probability that MSCI World (in CHF) falls by more than 10% over the next three months.
+1. **Forecast (the only machine-learning step).** A logistic regression or a decision tree estimates the probability that MSCI World (in CHF) falls by more than 10% over the next three months (the planned target) or, as a second case chosen after the first proved unpredictable, over the next six months.
 2. **Risk level.** Three thresholds turn the probability into one of four levels: calm, normal, high or very high.
 3. **Volatility target.** Each level has a multiplier of the benchmark's volatility. The four multipliers are tuned by Bayesian optimisation (a Gaussian-process surrogate with expected improvement), maximising the Sharpe ratio; funding ratio and liquidity are kept as independent evaluation measures. Inside the walk-forward backtest they are re-tuned each year on past data only, and a final tuning on the full history provides the values used in the simulations.
 4. **Allocation (constrained optimisation, not machine learning).** The optimiser picks the portfolio closest to the Swiss pension-sector benchmark (OAK BV allocation) that hits the volatility target and respects the Art. 55 BVV 2 limits, minimum cash, turnover limits and transaction costs. The residual investment category keeps a fixed weight.
 
 Four strategies are compared on identical market paths and pension cash flows:
 
-| Strategy | How the weights are set |
-|---|---|
-| Benchmark | Static Swiss pension-sector allocation, rebalanced periodically |
-| Equal risk contribution | Each asset contributes equally to portfolio risk, within the legal limits; no machine learning |
-| Logistic regression | Steps 1–4 above, with the logistic-regression forecast |
-| Decision tree | Steps 1–4 above, with the decision-tree forecast |
+|Strategy|How the weights are set|
+|-|-|
+|Benchmark|Static Swiss pension-sector allocation, rebalanced periodically|
+|Equal risk contribution|Each asset contributes equally to portfolio risk, within the legal limits; no machine learning|
+|Logistic regression|Steps 1–4 above, with the logistic-regression forecast|
+|Decision tree|Steps 1–4 above, with the decision-tree forecast|
 
 *Work in progress: the sections marked (to do) are filled in as the stages are built.*
 
@@ -43,26 +43,26 @@ Developed with Python 3.12 in an Anaconda environment on a personal computer. Th
 
 Start JupyterLab from the repository folder. Then open each notebook in `code/` and choose **Kernel → Restart Kernel and Run All Cells**.
 
-| Step | Notebook | What it does | Running time |
-|---|---|---|---|
-| 1 | `code/01_get_data.ipynb` | Downloads market data (Yahoo Finance) and SNB rates; checks the manually downloaded files | ~2 min first run, seconds afterwards |
-| 2 | `code/02_clean.ipynb` | Monthly CHF total returns 2004–2026 with documented back-fills and price-error corrections | seconds |
-| 3 | `code/03_pension_fund.ipynb` | Sector benchmark allocation (OAK BV) and its validation; pension fund calibrated on OAK BV and FSO data, base and mature scenarios | seconds |
-| 4 | `code/04_machine_learning.ipynb` | (to do) Logistic regression and decision tree | |
-| 5 | `code/05_allocation_engine.ipynb` | (to do) Risk regimes and constrained optimisation | |
-| 6 | `code/06_backtesting.ipynb` | (to do) Historical walk-forward backtest, with Bayesian optimisation of the volatility multipliers | |
-| 7 | `code/07_simulations.ipynb` | (to do) 40-year simulations: block bootstrap, with an i.i.d. bootstrap as comparison | |
-| 8 | `code/08_results.ipynb` | (to do) Figures and tables for the paper | |
+|Step|Notebook|What it does|Running time|
+|-|-|-|-|
+|1|`code/01\_get\_data.ipynb`|Downloads market data (Yahoo Finance) and SNB rates; checks the manually downloaded files|\~2 min first run, seconds afterwards|
+|2|`code/02\_clean.ipynb`|Monthly CHF total returns 2004–2026 with documented back-fills and price-error corrections|seconds|
+|3|`code/03\_pension\_fund.ipynb`|Sector benchmark allocation (OAK BV) and its validation; pension fund calibrated on OAK BV and FSO data, base and mature scenarios|seconds|
+|4|`code/04\_machine\_learning.ipynb`|Logistic regression and decision tree: walk-forward out-of-sample evaluation, target sensitivity, final models|under 1 min|
+|5|`code/05\_allocation\_engine.ipynb`|(to do) Risk regimes and constrained optimisation||
+|6|`code/06\_backtesting.ipynb`|(to do) Historical walk-forward backtest, with Bayesian optimisation of the volatility multipliers||
+|7|`code/07\_simulations.ipynb`|(to do) 40-year simulations: block bootstrap, with an i.i.d. bootstrap as comparison||
+|8|`code/08\_results.ipynb`|(to do) Figures and tables for the paper||
 
 Optional: `streamlit run app/app.py` (to do) opens an interactive dashboard. It reuses the project's own functions and is not needed to reproduce the paper. Adjustable inputs:
 
-- model: logistic regression or decision tree
-- simulation: i.i.d. or block bootstrap, block length, number of paths, horizon in years
-- risk thresholds separating the calm, normal, high and very high risk levels
-- the volatility multiplier for each risk level (defaults: the tuned values), plus a button to re-tune them for the current settings
-- investment constraints, capped at the legal maxima of Art. 55 BVV 2
-- the fund: starting capital, monthly contributions received and monthly pensions paid
-- a reset button that restores the base case used in the paper
+* model: logistic regression or decision tree
+* simulation: i.i.d. or block bootstrap, block length, number of paths, horizon in years
+* risk thresholds separating the calm, normal, high and very high risk levels
+* the volatility multiplier for each risk level (defaults: the tuned values), plus a button to re-tune them for the current settings
+* investment constraints, capped at the legal maxima of Art. 55 BVV 2
+* the fund: starting capital, monthly contributions received and monthly pensions paid
+* a reset button that restores the base case used in the paper
 
 Portfolio weights are not an input: the optimiser derives them from the risk level, its volatility target and the constraints.
 
@@ -83,21 +83,22 @@ figures/                every figure in the paper, produced by the notebooks
 
 ## Data sources and licences
 
-| Source | Content | In the repository? |
-|---|---|---|
-| Yahoo Finance, via `yfinance` | Daily adjusted prices of ETFs, listed real-estate funds and companies, gold and FX rates. CHF government and corporate bonds are combined into one asset class. | No: the files are re-downloaded by `01_get_data.ipynb`. Yahoo's terms do not clearly allow redistribution (Requirement 4.15). |
-| Swiss National Bank data portal (data.snb.ch) | Confederation bond yields, money-market rates (SARON, used for the cash return), exchange rates | Yes, `data/raw/snb/`. Free use with the source named. |
-| OAK BV, annual survey of the financial situation of pension institutions | Aggregate asset allocation of Swiss pension funds | Yes, `data/raw/manual/`. Official statistics. |
-| Federal Statistical Office, pension fund statistics | Members, pensioners, contributions, benefits | Yes, `data/raw/manual/`. Official statistics. |
+|Source|Content|In the repository?|
+|-|-|-|
+|Yahoo Finance, via `yfinance`|Daily adjusted prices of ETFs, listed real-estate funds and companies, gold and FX rates. CHF government and corporate bonds are combined into one asset class.|No: the files are re-downloaded by `01\_get\_data.ipynb`. Yahoo's terms do not clearly allow redistribution (Requirement 4.15).|
+|Swiss National Bank data portal (data.snb.ch)|Confederation bond yields, money-market rates (SARON, used for the cash return), exchange rates|Yes, `data/raw/snb/`. Free use with the source named.|
+|OAK BV, annual survey of the financial situation of pension institutions|Aggregate asset allocation of Swiss pension funds|Yes, `data/raw/manual/`. Official statistics.|
+|Federal Statistical Office, pension fund statistics|Members, pensioners, contributions, benefits|Yes, `data/raw/manual/`. Official statistics.|
 
 ### Files to download by hand
 
 Save these into `data/raw/manual/` under exactly these names:
 
-- `oak_datenauswertung_2025.xlsx`: from https://www.oak-bv.admin.ch/en/topics/annual-financial-surveys, the data analysis of the latest report (*Datenauswertung zum Bericht*).
-- `fso_pension_fund_statistics.csv`: the CSV resource of the opendata.swiss dataset *Kennzahlen der Pensionskassenstatistik* (https://opendata.swiss/en/dataset/kennzahlen-der-pensionskassenstatistik), direct link https://dam-api.bfs.admin.ch/hub/api/dam/assets/36340366/master.
-- `pictet_lpp_indices.xlsx` (optional): from https://am.pictet.com/ch/en/lpp-indices.
+* `oak\_datenauswertung\_2025.xlsx`: from https://www.oak-bv.admin.ch/en/topics/annual-financial-surveys, the data analysis of the latest report (*Datenauswertung zum Bericht*).
+* `fso\_pension\_fund\_statistics.csv`: the CSV resource of the opendata.swiss dataset *Kennzahlen der Pensionskassenstatistik* (https://opendata.swiss/en/dataset/kennzahlen-der-pensionskassenstatistik), direct link https://dam-api.bfs.admin.ch/hub/api/dam/assets/36340366/master.
+* `pictet\_lpp\_indices.xlsx` (optional): from https://am.pictet.com/ch/en/lpp-indices.
 
 ## Declaration of tools
 
-See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging.
+See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging. 
+
