@@ -3,11 +3,7 @@
 Each risk level has a volatility target, a multiple of the benchmark's volatility.
 For each level, the optimiser finds the portfolio closest to the Swiss pension-sector
 benchmark that has that volatility and respects the Art. 55 BVV 2 limits. This is
-constrained optimisation, not machine learning.
-
-Origin (Requirements 5.2 and 6.6): written by Claude (Anthropic, Claude Opus 5.5),
-asked to produce the constrained allocation engine and the ERC portfolio.
-"""
+constrained optimisation, not machine learning."""
 
 from __future__ import annotations
 

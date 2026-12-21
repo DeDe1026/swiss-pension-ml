@@ -1,0 +1,37 @@
+{
+  "constraints": {
+    "equities": 0.5,
+    "real_estate": 0.3,
+    "alternatives": 0.15,
+    "fx_unhedged": 0.3,
+    "min_cash": 0.01,
+    "residual": 0.09276907230927689
+  },
+  "legal_max": {
+    "equities": 0.5,
+    "real_estate": 0.3,
+    "alternatives": 0.15,
+    "fx_unhedged": 0.3
+  },
+  "default_multipliers": {
+    "calm": 1.15,
+    "normal": 1.0,
+    "high": 0.8,
+    "very high": 0.6
+  },
+  "default_thresholds": [
+    0.1,
+    0.3,
+    0.5
+  ],
+  "benchmark_year": 2025,
+  "benchmark_weights": {
+    "foreign_equity": 0.21997780022199778,
+    "swiss_equity": 0.10998890011099888,
+    "chf_bonds": 0.3205367946320537,
+    "real_estate": 0.22812771872281276,
+    "gold": 0.0,
+    "cash": 0.02859971400285997,
+    "residual": 0.09276907230927689
+  }
+}
