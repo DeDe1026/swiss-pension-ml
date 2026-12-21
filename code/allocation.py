@@ -117,16 +117,23 @@ def _extreme_vol(cov, c: Constraints, w_start, sign: int) -> float:
     return portfolio_vol(res.x, covm)
 
 
-def target_portfolio(target_vol: float, cov, w_bench, c: Constraints) -> dict:
+def feasible_vol_range(cov, w_bench, c: Constraints) -> tuple[float, float]:
+    """Lowest and highest portfolio volatility reachable within the constraints."""
+    wb = project_to_constraints(w_bench, c)
+    return _extreme_vol(cov, c, wb, +1), _extreme_vol(cov, c, wb, -1)
+
+
+def target_portfolio(target_vol: float, cov, w_bench, c: Constraints,
+                     feasible_range: tuple[float, float] | None = None) -> dict:
     """Portfolio closest to the benchmark with the given volatility, within the constraints.
 
     If the target lies outside the range the constraints allow, it is capped at the
-    nearest reachable volatility and the result is flagged.
+    nearest reachable volatility and the result is flagged. Pass feasible_range when
+    calling repeatedly with the same inputs, to avoid recomputing it.
     """
     covm = np.asarray(cov)
     wb = project_to_constraints(w_bench, c)
-    lo = _extreme_vol(covm, c, wb, +1)
-    hi = _extreme_vol(covm, c, wb, -1)
+    lo, hi = feasible_range or feasible_vol_range(covm, wb, c)
     vol = float(np.clip(target_vol, lo, hi))
     cons = _linear_constraints(c) + [{"type": "eq", "fun": lambda w: np.sqrt(w @ covm @ w) - vol}]
     res = minimize(lambda w: ((w - wb) ** 2).sum(), wb, bounds=_bounds(c), constraints=cons,
