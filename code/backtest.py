@@ -132,11 +132,13 @@ BO_BOUNDS = [(0.40, 1.00), (0.0, 0.25), (0.0, 0.25), (0.0, 0.25)]
 
 
 def fund_metrics(returns: np.ndarray, cash_weights: np.ndarray, flows: pd.DataFrame, assets0: float,
-                 cash_horizon: int = 12) -> dict:
+                 cash_horizon: int = 12, surplus_cap: float | None = 1.20) -> dict:
     """Funding and liquidity outcomes of portfolio returns applied to the pension fund.
 
     returns, cash_weights: (months,) or (paths, months). Returns one value per path.
     - final / minimum funding ratio, share of months below 100%
+    - member uplift: how much higher members' claims and benefits end up thanks to
+      surplus distributions (see pension.simulate_assets)
     - liquidity: in months when the fund pays out more than it receives, the share of
       months in which its cash holding did not cover `cash_horizon` months of that net
       outflow, so it would have to sell other investments to keep paying benefits
@@ -145,17 +147,23 @@ def fund_metrics(returns: np.ndarray, cash_weights: np.ndarray, flows: pd.DataFr
 
     R = np.atleast_2d(returns)
     W = np.atleast_2d(cash_weights)
-    sim = pf.simulate_assets(R, flows, assets0)
+    sim = pf.simulate_assets(R, flows, assets0, surplus_cap)
     fr = sim["funding_ratio"]
-    cf = flows["net_cash_flow"].to_numpy()[: R.shape[1]]
+    # payouts in month k use the distribution level reached at the end of month k-1
+    level_after = sim["liabilities"] / flows["liabilities"].to_numpy()[: R.shape[1]]
+    scale = np.concatenate([np.ones((R.shape[0], 1)), level_after[:, :-1]], axis=1)
+    payouts = (flows["pensions"] + flows["lump_sums"]).to_numpy()[: R.shape[1]]
+    cf = flows["contributions"].to_numpy()[: R.shape[1]] - payouts * scale
     outflow = cf < 0
     assets_before = np.concatenate([np.full((R.shape[0], 1), assets0), sim["assets"][:, :-1]], axis=1)
     cash_short = (W * assets_before < -cf * cash_horizon) & outflow
-    share_short = cash_short[:, outflow].mean(axis=1) if outflow.any() else np.zeros(R.shape[0])
+    n_out = outflow.sum(axis=1)
+    share_short = np.where(n_out > 0, cash_short.sum(axis=1) / np.maximum(n_out, 1), 0.0)
     return {
         "final_funding_ratio": fr[:, -1],
         "min_funding_ratio": fr.min(axis=1),
         "months_underfunded": (fr < 1).mean(axis=1),
         "cash_shortfall_share": share_short,
         "ruined": sim["ruin_month"] > 0,
+        "member_uplift": sim["member_uplift"],
     }
