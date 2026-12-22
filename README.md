@@ -54,19 +54,15 @@ Start JupyterLab from the repository folder. Then open each notebook in `code/` 
 |5|`code/05\_allocation\_engine.ipynb`|Legal limits, one portfolio per risk level (volatility targets), equal risk contribution|seconds|
 |6|`code/06\_backtesting.ipynb`|Historical backtest 2010–2026 of all strategies, walk-forward Bayesian optimisation of the multipliers, pension-fund outcomes|3–5 min|
 |7|`code/07\_simulations.ipynb`|40-year simulations of all strategies on 2,000 shared paths: block bootstrap, i.i.d. comparison, block-length sensitivity|1–2 min|
-|8|`code/08\_results.ipynb`|(to do) Figures and tables for the paper||
+|8|`code/08\_results.ipynb`|Final tables (also as LaTeX in `tables/`), tests against the no-forecast control, headline numbers|seconds|
 
-Optional: `streamlit run app/app.py` (to do) opens an interactive dashboard. It reuses the project's own functions and is not needed to reproduce the paper. Adjustable inputs:
+**Dashboard (optional).** After notebooks 01–07, run from the repository folder:
 
-* model: logistic regression or decision tree
-* simulation: i.i.d. or block bootstrap, block length, number of paths, horizon in years
-* risk thresholds separating the calm, normal, high and very high risk levels
-* the volatility multiplier for each risk level (defaults: the tuned values), plus a button to re-tune them for the current settings
-* investment constraints, capped at the legal maxima of Art. 55 BVV 2
-* the fund: starting capital, monthly contributions received and monthly pensions paid
-* a reset button that restores the base case used in the paper
+```bash
+streamlit run app/app.py
+```
 
-Portfolio weights are not an input: the optimiser derives them from the risk level, its volatility target and the constraints.
+It opens in the browser and reuses the project's own modules, so its base case reproduces notebook 07. In the sidebar you can change the fund (starting capital, monthly contributions and pensions), the resampling method (block or i.i.d.) and block length, the number of paths and the horizon, the model and target, the risk thresholds, the volatility multipliers (or re-tune them by Bayesian optimisation for your settings), and the investment limits (tighter than Art. 55 BVV 2, never looser). *Reset to base case* restores the paper's settings. It is not needed to reproduce the paper.
 
 Shared functions are in `code/helpers.py`. Everything runs in the provided workspace; no other computing resource is needed.
 
@@ -76,7 +72,10 @@ Shared functions are in `code/helpers.py`. Everything runs in the provided works
 paper.pdf               research paper (to do)
 README.md               this file
 requirements.txt        Python packages
-code/                   one notebook per stage, plus helpers.py
+code/                   one notebook per stage, plus the shared modules (helpers, pension,
+                        features, ml, allocation, backtest, bo, simulate)
+app/app.py              Streamlit dashboard
+tables/                 LaTeX tables for the paper, written by notebook 08
 data/raw/               downloaded data, unchanged
 data/raw/manual/        files downloaded by hand (see below)
 data/processed/         outputs of the cleaning stage
@@ -102,5 +101,5 @@ Save these into `data/raw/manual/` under exactly these names:
 
 ## Declaration of tools
 
-See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging. 
+See the appendix of the paper. In short: ChatGPT (OpenAI) helped refine the research design. Claude (Anthropic) wrote the structure of the code in `code/` and helped with debugging and handling data errors. 
 
