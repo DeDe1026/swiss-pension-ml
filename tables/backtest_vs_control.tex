@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\caption{Average return difference (per year) of each ML strategy against the benchmark and the no-forecast control, with paired t-statistics.}
+\label{tab:backtest_vs_control}
+\resizebox{\linewidth}{!}{\begin{tabular}{lllll}
+\toprule
+ & vs benchmark: diff per year & vs benchmark: t & vs control: diff per year & vs control: t \\
+\midrule
+logit 3m default & 0.6\% & 2.48 & -0.2\% & -1.41 \\
+logit 3m tuned & -1.0\% & -2.27 & -1.7\% & -3.22 \\
+tree 3m default & 0.7\% & 2.77 & -0.1\% & -0.58 \\
+tree 3m tuned & -0.3\% & -0.72 & -1.1\% & -2.29 \\
+logit 6m default & 0.6\% & 2.24 & -0.2\% & -0.72 \\
+logit 6m tuned & -0.6\% & -1.59 & -1.4\% & -2.86 \\
+tree 6m default & 0.6\% & 1.86 & -0.2\% & -0.64 \\
+tree 6m tuned & -0.1\% & -0.24 & -0.9\% & -2.08 \\
+\bottomrule
+\end{tabular}}
+\end{table}

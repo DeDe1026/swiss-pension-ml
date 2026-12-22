@@ -1,0 +1,14 @@
+\begin{table}[htbp]
+\caption{Out-of-sample accuracy, walk-forward from January 2010. AUC of 0.5 is a coin toss; Brier (frequency) is the score of always predicting the historical frequency.}
+\label{tab:ml}
+\resizebox{\linewidth}{!}{\begin{tabular}{llllll}
+\toprule
+ & AUC & Brier & Brier (frequency) & downturn months & months \\
+\midrule
+logistic regression, 3m & 0.32 & 0.06 & 0.05 & 10 & 200 \\
+decision tree, 3m & 0.45 & 0.07 & 0.05 & 10 & 200 \\
+logistic regression, 6m & 0.79 & 0.06 & 0.04 & 7 & 197 \\
+decision tree, 6m & 0.67 & 0.10 & 0.04 & 7 & 197 \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\caption{Median Sharpe ratio minus that of the no-forecast control, mature fund. Out of sample: models fitted to 2015, paths resampled from 2016--2026 only; last column: in-sample result for comparison.}
+\label{tab:simulation_oos}
+\resizebox{\linewidth}{!}{\begin{tabular}{lllll}
+\toprule
+ & block (12 months) & i.i.d. & block minus i.i.d. & in-sample, block \\
+\midrule
+logit 3m default & -0.02 & -0.01 & -0.01 & 0.04 \\
+logit 3m tuned & -0.14 & -0.15 & 0.00 & 0.00 \\
+tree 3m default & -0.02 & -0.02 & 0.00 & 0.01 \\
+tree 3m tuned & -0.06 & -0.04 & -0.01 & 0.01 \\
+logit 6m default & -0.01 & -0.01 & 0.00 & 0.01 \\
+logit 6m tuned & -0.03 & -0.04 & 0.00 & 0.02 \\
+tree 6m default & -0.03 & -0.02 & -0.01 & 0.05 \\
+tree 6m tuned & -0.04 & -0.02 & -0.02 & 0.09 \\
+\bottomrule
+\end{tabular}}
+\end{table}
