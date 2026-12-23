@@ -16,15 +16,18 @@ LEVELS = al.LEVELS
 
 
 def yearly_inputs(returns: pd.DataFrame, bench_monthly: pd.DataFrame, years, window: int = 60,
-                  grid: np.ndarray = GRID) -> dict:
+                  grid: np.ndarray = GRID, limits: dict | None = None) -> dict:
     """For each year: covariance (previous `window` months), benchmark, constraints,
-    the portfolio for every multiplier on the grid, and the ERC portfolio."""
+    the portfolio for every multiplier on the grid, and the ERC portfolio.
+
+    limits: optional tighter limits (equities, real_estate, alternatives, fx_unhedged,
+    min_cash); the residual weight always follows that year's benchmark."""
     out = {}
     for year in years:
         hist = returns.loc[: f"{year - 1}-12-31"].tail(window)
         cov = al.annual_cov(hist)
         wb = bench_monthly.loc[f"{year}-01-01": f"{year}-12-31", al.ASSETS].iloc[0].to_numpy()
-        cons = al.Constraints(residual=float(wb[al.ASSETS.index("residual")]))
+        cons = al.Constraints(**(limits or {}), residual=float(wb[al.ASSETS.index("residual")]))
         wb = al.project_to_constraints(wb, cons)
         rng = al.feasible_vol_range(cov, wb, cons)
         bench_vol = al.portfolio_vol(wb, cov)
